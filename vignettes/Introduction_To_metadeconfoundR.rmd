@@ -351,18 +351,18 @@ BuildHeatmap(example_output) +
   )
 ```
 
-## Grouping of metadata
+## Grouping of metadata and features
 
-An additional column "groupingVar" can be added to the long format
-`MetaDeconfound()` output, containing a set of group names. It can be
-used to separate the supplied metavariables into different groups. When
-running [Mediation analysis], this column gets added automatically, so
-that features from `mediationMat` are clearly separated from the
-metavariables of `metaMat` in the `BuildHeatmap()` output. This
+The additional columns "groupingVar" and "featureGroupingVar" can be added
+to the long format `MetaDeconfound()` output, containing a set of group
+names. They can be used to separate the supplied metavariables or features
+into different groups. When running [Mediation analysis], "groupingVar" gets
+added automatically, so that features from `mediationMat` are clearly separated
+from the metavariables of `metaMat` in the `BuildHeatmap()` output. This
 splitting is based on `ggplot2::facet_grid()`, which allows for similar
 customizations through the `ggplot2::theme()` function as the main plot.
 The order of the groups in the resulting plot can be changed by editing
-the order of factor levels of the groupingVar column.
+the order of factor levels of the groupingVar and featureGroupingVar column.
 
 ------------------------------------------------------------------------
 

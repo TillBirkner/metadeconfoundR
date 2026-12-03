@@ -147,7 +147,11 @@ BuildHeatmap <- function(metaDeconfOutput,
     if (!"groupingVar" %in% colnames(metaDeconfOutput)) {
       metaDeconfOutput$groupingVar <- "metadata"
     }
-    effectSize <- metaDeconfOutput[, c("feature", "metaVariable", "Ds", "groupingVar")]
+    if (!"featureGroupingVar" %in% colnames(metaDeconfOutput)) {
+      metaDeconfOutput$featureGroupingVar <- "features"
+    }
+    effectSize <- metaDeconfOutput[, c("feature", "metaVariable", "Ds", "groupingVar",
+                                       "featureGroupingVar")]
 
     if (plotPartial == "partial") {
       effectSize$Ds <- metaDeconfOutput$partial
@@ -169,6 +173,10 @@ BuildHeatmap <- function(metaDeconfOutput,
   if (is.null(effectSize$groupingVar)) {
     effectSize$groupingVar <- "metadata"
   }
+  if (is.null(effectSize$featureGroupingVar)) {
+    effectSize$featureGroupingVar <- "features"
+  }
+  
 
   if (!fromIntermed) {
   # identify all NS entries (both naive NS, and flagged "NS" by deconfounding step)
@@ -383,11 +391,11 @@ BuildHeatmap <- function(metaDeconfOutput,
 
   signifCol <- c("gray45", "black")
   signifMeaning <- c("confounded", "deconfounded")
-  legendShapes <- c(1,8)
+  legendShapes <- c("\u00b0", "*")
   if (all(effectSize$status)) { # if no confounded signals in the output
     signifCol <- c("black")
     signifMeaning <- c("deconfounded")
-    legendShapes <- c(8)
+    legendShapes <- c("*")
   }
   star_legend_strings <- paste0("< ", starLevels)
   star_legend_df <- data.frame(
@@ -429,9 +437,9 @@ BuildHeatmap <- function(metaDeconfOutput,
       scale_shape_manual (name = "Direction",
                           values = divShapes,
                           labels = divShapesMeaning) +
-      scale_fill_gradient2(low = d_col[1],
-                           mid = d_col[2],
-                           high = d_col[3],
+      scale_fill_gradient2(low = d_col[[1]],
+                           mid = d_col[[2]],
+                           high = d_col[[3]],
                            midpoint = 0,
                            guide = guide_colorbar (display = "gradient"),
                            limits = c(lowerLim,upperLim)) +
@@ -441,7 +449,9 @@ BuildHeatmap <- function(metaDeconfOutput,
                          labels = signifMeaning) +
       guides(#shape = FALSE,
              color = guide_legend(override.aes = list(shape  = 24))) +
-      facet_grid(cols = vars(.data$groupingVar), space = "free_x", drop = T, scales = "free_x") +
+      facet_grid(cols = vars(.data$groupingVar), 
+                 rows = vars(.data$featureGroupingVar),
+                 space = "free", drop = T, scales = "free") +
       # make it pretty
       theme_classic() +
       theme(axis.text.x = element_text(size = 7,
@@ -475,7 +485,7 @@ BuildHeatmap <- function(metaDeconfOutput,
       #add significance stars/circles for deconfounded/confounded associations
       geom_text(aes(label= .data$stars, colour = .data$status),
                 size=starSize,
-                key_glyph = "point", nudge_y = starNudge_y) +
+                key_glyph = "text", nudge_y = starNudge_y) +
       geom_text(
         data = star_legend_df,
         aes(x = .data$x, y = .data$y, alpha = .data$star_level, label = .data$star_level),
@@ -490,7 +500,7 @@ BuildHeatmap <- function(metaDeconfOutput,
       scale_color_manual(name = "confounding status",
                          values = signifCol,
                          labels = signifMeaning) +
-      guides(color = guide_legend(override.aes = list(shape = legendShapes)),
+      guides(color = guide_legend(override.aes = list(shape = legendShapes, size = starSize)),
              alpha = guide_legend(
                override.aes = list(
                  label = star_legend_strings,
@@ -500,7 +510,9 @@ BuildHeatmap <- function(metaDeconfOutput,
                ),
                nrow = 3)
              ) +
-      facet_grid(cols = vars(.data$groupingVar), space = "free_x", drop = T, scales = "free_x") +
+      facet_grid(cols = vars(.data$groupingVar), 
+                 rows = vars(.data$featureGroupingVar),
+                 space = "free", drop = T, scales = "free") +
       # make it pretty
       theme_classic() +
       theme(axis.text.x = element_text(size = 7,
