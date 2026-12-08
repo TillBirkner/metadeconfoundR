@@ -6,7 +6,7 @@ test_that("standard options", {
   feature <- reduced_feature
   metaMat <- metaMatMetformin
 
-  example_output <- read.table("2025_10_07_example_output.tsv", header = T, sep = "\t")
+  example_output <- readRDS("2026_12_08_example_output.rds")
 
   minQValues <- ImportLongPrior(longPrior = example_output,
                                 featureMat = feature,
@@ -18,8 +18,6 @@ test_that("standard options", {
                            minQValues = minQValues,
                            returnLong = T
                            )
-  result$feature <- as.character(result$feature)
-  result$metaVariable <- as.character(result$metaVariable)
   expect_equal(result, example_output)
 
   # only names

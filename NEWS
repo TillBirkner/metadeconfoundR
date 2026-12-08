@@ -6,6 +6,8 @@ Version 1.0.7
     - switched asterisk number explanation from subtitle text to actual plot legend
     - new starLevels argument lets you control the cutoffs for plotting significant associations as 1,2,3 asterisks/circles.
     - improved colnames/rownames handling in GetPartialEfSizes()
+    - harmonized significance asterisk symbol in plot and legend
+    - grouping now also possible for features (rows of the heatmap/cuneiform plot)
 
 Version 1.0.6
   - associations of metavariables found to be fully reducible to the supplied random/fixed effects allone are now removed from list potential confounders of other metavariables associated to the same feature.

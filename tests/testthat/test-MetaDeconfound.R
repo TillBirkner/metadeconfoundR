@@ -4,9 +4,9 @@ library(metadeconfoundR)
 test_that("standard options", {
   feature <- reduced_feature
   metaMat <- metaMatMetformin
-  # using metadeconfound output created 2025 10 07
-  #write.table(result, "tests/testthat/2025_10_07_example_output.tsv", sep = "\t", row.names = F)
-  expected_output <- read.table("2025_10_07_example_output.tsv", header = T, sep = "\t")
+  # using metadeconfound output created 2026 12 08
+  #saveRDS(result, "tests/testthat/2026_12_08_example_output.rds")
+  expected_output <- readRDS("2026_12_08_example_output.rds")
 
   #beforeTime <- Sys.time()
   result <- MetaDeconfound(featureMat = feature,
@@ -15,47 +15,16 @@ test_that("standard options", {
                            returnLong = T,
                            doRanks = c("altered_dummy") # test doRanks functionality
                            )
-  result$feature <- as.character(result$feature)
-  result$metaVariable <- as.character(result$metaVariable)
   expect_equal(result, expected_output)
 
-
-  #single metadata input
-  # saveRDS(resultOnlyStatus, "tests/testthat/2024_10_17_example_output_OnlyStatus.rds")
-  expected_output_OnlyStatus <- readRDS("2024_10_17_example_output_OnlyStatus.rds")
-
-  resultOnlyStatus <- MetaDeconfound(featureMat = feature,
-                           metaMat = metaMat[, 1,drop = F],
-                           logLevel = "INFO",
-                           returnLong = T
-  )
-  resultOnlyStatus$feature <- as.character(resultOnlyStatus$feature)
-  resultOnlyStatus$metaVariable <- as.character(resultOnlyStatus$metaVariable)
-  expected_output_OnlyStatus$feature <- as.character(expected_output_OnlyStatus$feature)
-  expected_output_OnlyStatus$metaVariable <- as.character(expected_output_OnlyStatus$metaVariable)
-  expect_equal(resultOnlyStatus, expected_output_OnlyStatus)
-
-  expect_no_error(
-    resultOnlyStatus_partial <- GetPartialEfSizes(
-      featureMat = feature,
-      metaMat = metaMat[, 1, drop = F],
-      metaDeconfOutput = resultOnlyStatus
-    )
-  )
-
-  # saveRDS(result_wide, "tests/testthat/2025_10_07_example_output_wide.rds")
-  expected_output_wide <- readRDS("2025_10_07_example_output_wide.rds")
+  #saveRDS(result_wide, "tests/testthat/2026_12_08_example_output_wide.rds")
+  expected_output_wide <- readRDS("2026_12_08_example_output_wide.rds")
 
   result_wide <- MetaDeconfound(featureMat = feature,
                            metaMat = metaMat,
                            logLevel = "ERROR",
                            returnLong = F
   )
-
-  # result_wide$feature <- as.character(result_wide$feature)
-  # result_wide$metaVariable <- as.character(result_wide$metaVariable)
-  # expected_output_wide$feature <- as.character(expected_output_wide$feature)
-  # expected_output_wide$metaVariable <- as.character(expected_output_wide$metaVariable)
   expect_equal(result_wide, expected_output_wide)
 
 
@@ -66,8 +35,6 @@ test_that("standard options", {
     returnLong = T,
     startStop = "naiveStop"
   )
-  result_naive$feature <- as.character(result_naive$feature)
-  result_naive$metaVariable <- as.character(result_naive$metaVariable)
   expect_equal(result_naive, expected_output[, 1:5])
 
   result_naive_wide <- MetaDeconfound(
@@ -87,12 +54,31 @@ test_that("standard options", {
     DValues = result_naive_wide$Ds,
     returnLong = T
   )
-  result_QValues$feature <- as.character(result_QValues$feature)
-  result_QValues$metaVariable <- as.character(result_QValues$metaVariable)
   #overwrite Ps, as they are simply a copy of Qs, and won't match expected_output like that
   result_QValues$Ps <- expected_output$Ps
   expect_equal(result_QValues, expected_output)
 
+  #single metadata input
+  # saveRDS(resultOnlyStatus, "tests/testthat/2024_10_17_example_output_OnlyStatus.rds")
+  expected_output_OnlyStatus <- readRDS("2024_10_17_example_output_OnlyStatus.rds")
+
+  resultOnlyStatus <- MetaDeconfound(featureMat = feature,
+                                     metaMat = metaMat[, 1,drop = F],
+                                     logLevel = "ERROR",
+                                     returnLong = T
+  )
+  expect_equal(resultOnlyStatus, expected_output_OnlyStatus)
+
+
+  expect_warning(
+    resultOnlyStatus_partial <- GetPartialEfSizes(
+      featureMat = feature,
+      metaMat = metaMat[, 1, drop = F],
+      metaDeconfOutput = resultOnlyStatus
+    ),
+    "Unallowed characters detected in rownames and/or colnames of featureMat and/or metaMat!",
+    fixed = FALSE
+  )
 })
 
 
@@ -100,7 +86,7 @@ test_that("standard options parallel", {
   print("parallel test")
   feature <- reduced_feature
   metaMat <- metaMatMetformin
-  expected_output <- read.table("2025_10_07_example_output.tsv", header = T, sep = "\t")
+  expected_output <- readRDS("2026_12_08_example_output.rds")
 
   result <- MetaDeconfound(featureMat = feature,
                            metaMat = metaMat,
@@ -108,15 +94,11 @@ test_that("standard options parallel", {
                            returnLong = T,
                            nnodes = 2
   )
-
-  result$feature <- as.character(result$feature)
-  result$metaVariable <- as.character(result$metaVariable)
-
   expect_equal(result, expected_output)
 
 
   # test adjust level 2 output
-  expected_output <- readRDS("2025_10_07_example_output_adjustLevel2.rds")
+  expected_output <- readRDS("2026_12_08_example_output_adjustLevel2.rds")
   result <- MetaDeconfound(featureMat = feature,
                            metaMat = metaMat,
                            logLevel = "ERROR",
@@ -124,7 +106,7 @@ test_that("standard options parallel", {
                            nnodes = 1,
                            adjustLevel = 2
   )
-  #saveRDS(result, "tests/testthat/2025_10_07_example_output_adjustLevel2.rds")
+  #saveRDS(result, "tests/testthat/2026_12_08_example_output_adjustLevel2.rds")
   expect_equal(result, expected_output)
 
 })
@@ -188,14 +170,15 @@ test_that("random and fixed effects", {
                                  randomVar = c("Dataset")
   ))
 
-  # saveRDS(resultFix, "tests/testthat/2024_10_21_example_output_fix.rds")
-  expected_output_fix <- readRDS("2024_10_21_example_output_fix.rds")
+  expected_output_fix <- readRDS("2026_12_08_example_output_fix.rds")
   resultFix <- MetaDeconfound(featureMat = feature,
                               metaMat = metaMat,
                               logLevel = "INFO",
                               returnLong = T,
                               fixedVar = c("continuous_dummy")
   )
+  # saveRDS(resultFix, "tests/testthat/2026_12_08_example_output_fix.rds")
+
   # 2024_10_18 TB: some small differences in optimazation calculations
   # within the model fitting steps of metadeconfoundR
   # (potentially caused by different BLAS/LAPACK implementations)
@@ -241,22 +224,6 @@ test_that("logistic regression", {
   feature <- reduced_feature
   feature[feature > 0] <- 1
   metaMat <- metaMatMetformin
-  # using metadeconfound output created 2024 09 26
-  # write.table(example_output, "tests/testthat/2024_11_07_example_output_logistic.tsv", sep = "\t", row.names = F)
-  # expected_output <- read.table("2024_11_07_example_output_logistic.tsv", header = T, sep = "\t")
-  #
-  # result <- MetaDeconfound(featureMat = feature,
-  #                          metaMat = metaMat,
-  #                          logLevel = "ERROR",
-  #                          returnLong = T,
-  #                          logistic = T
-  # )
-  #
-  # result$feature <- as.character(result$feature)
-  # result$metaVariable <- as.character(result$metaVariable)
-  #
-  # expect_equal(result, expected_output)
-
   expect_no_error(
     MetaDeconfound(featureMat = feature[, c("MS0035"), drop = F],
                    metaMat = metaMat,
@@ -271,7 +238,6 @@ test_that("logistic regression", {
   on.exit({
     if (file.exists(log_file)) unlink(log_file)
   }, add = TRUE)
-
 
   expected_output_loglog <- readRDS("2026_02_04_example_output_loglog.rds")
   set.seed(17)
@@ -331,12 +297,8 @@ test_that("raw Counts mode", {
                            rawCounts = T,
                            randomVar = "Dataset"
   )
-  #print(Sys.time() - beforeTime)  # saveRDS(result_rawCountsRand, "tests/testthat/2026_02_04_example_output_rawCountsRand.rds")
-  # result_rawCountsRand$feature <- as.character(result_rawCountsRand$feature)
-  # result_rawCountsRand$metaVariable <- as.character(result_rawCountsRand$metaVariable)
-  # expected_output_rawCountsRand$feature <- as.character(expected_output_rawCountsRand$feature)
-  # expected_output_rawCountsRand$metaVariable <- as.character(expected_output_rawCountsRand$metaVariable)
-
+  #print(Sys.time() - beforeTime)
+  # saveRDS(result_rawCountsRand, "tests/testthat/2026_02_04_example_output_rawCountsRand.rds")
   expect_equal(result_rawCountsRand, expected_output_rawCountsRand)
 })
 

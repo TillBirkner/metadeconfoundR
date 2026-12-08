@@ -344,6 +344,7 @@ CheckReducibility <- function(featureMat,
 
 
       confounders <- NULL
+      colinears <- NULL
       if (length(otherCovariates) > 0 ) {
         # test for each of these covariates the forward and reverse formula,
         #count if lax or strict status achieved
@@ -605,6 +606,9 @@ CheckReducibility <- function(featureMat,
               aP_reverse >= PHS_cutoff) {
             #status <- "LAXLY DECONFOUNDED"
             status <- "AD"
+
+            # all detected colinear variables are added to this vector
+            colinears <- c(colinears, anotherCovariate)
           } # cannot be ruled out another feature explains this
 
           logger::log_debug(namespace = "metadeconfoundR",
@@ -630,7 +634,13 @@ CheckReducibility <- function(featureMat,
       if (!is.null(confounders)) {
         status <- paste0("C: ", paste(confounders, collapse = ", "))
       }
-      # }# status assignment for a sinlge feature <-> covariate combination
+      # }# status assignment for a single feature <-> covariate combination
+
+      # only if the resulting label would be "AD":
+        # add the names of the ambiguously deconfounded variables
+      if (status == "AD" & is.null(confounders)) {
+        status <- paste0("AD: ", paste(colinears, collapse = ", "))
+      }
 
       statusLine[j] <- status
     }# inner nested for j loop
@@ -663,6 +673,7 @@ CheckReducibility <- function(featureMat,
     for (i in seq_along(rownames(r))) {
       if (any(grepl("^C:", r[i, ]))) {
         confounders <- sub("C: ", "", r[i, ])
+        confounders <- sub("AD: .*", "AD", confounders)
         confounders <- stringr::str_split(confounders, ", ")
         names(confounders) <- colnames(r)
         for (j in seq_along(colnames(r))) {

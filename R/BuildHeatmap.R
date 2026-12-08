@@ -42,6 +42,7 @@
 #' passing d_cutoff and q_cutoff
 #' @param trusted character vector of confounding status labels to be treated
 #' as trustworthy, not-confounded signal. default = c("OK_sd", "OK_nc", "OK_d", "AD")
+#' @param ADasConf show AD associations as confounded ( == circle symbol), default: FALSE
 #' @param tileBordCol tile border color of  heatmap tiles, default: "black"
 #' @param reOrder reorder features and/or metadata? possible options: c("both",
 #' "feat", "meta", "none"), default: "both"
@@ -89,6 +90,7 @@ BuildHeatmap <- function(metaDeconfOutput,
                          keepMeta = NULL,
                          keepFeature = NULL,
                          trusted = c("OK_sd", "OK_nc", "OK_d", "AD"),
+                         ADasConf = FALSE,
                          tileBordCol = "black",
                          reOrder = "both",
                          plotPartial = "Ds", # 20240905 TB
@@ -179,194 +181,200 @@ BuildHeatmap <- function(metaDeconfOutput,
   
 
   if (!fromIntermed) {
-  # identify all NS entries (both naive NS, and flagged "NS" by deconfounding step)
-  insignificant <- unlist(lapply(strsplit(as.character(status$status), split = ", "),
-                                 function(l) any(l %in% notTrusted)))
-  # identify all non-confounded significant entries
-  trueDeconf <- unlist(lapply(strsplit(as.character(status$status), split = ", "),
-                              function(l) any(l %in% trusted)))
+
+    # remove names of colinear vars from AD label
+    if (!ADasConf) {
+      status$status[grepl("^AD", as.character(status$status))] <- "AD"
+    }
+
+    # identify all NS entries (both naive NS, and flagged "NS" by deconfounding step)
+    insignificant <- unlist(lapply(strsplit(as.character(status$status), split = ", "),
+                                   function(l) any(l %in% notTrusted)))
+    # identify all non-confounded significant entries
+    trueDeconf <- unlist(lapply(strsplit(as.character(status$status), split = ", "),
+                                function(l) any(l %in% trusted)))
 
 
-  # assign stars according to significance level
-  effectSize$stars <- cut(fdr$Qs,
-                          breaks = c(-Inf, starLevels[3], starLevels[2], starLevels[1], Inf),
-                          label=c("***", "**", "*", ""))
-  # remove NS entries
-  effectSize$stars[insignificant] <- ""
-  # pass on information on confounding status for plotting either * or \u00b0
-  effectSize$status <- trueDeconf
-  # change all confounded ( == !trueDeconf) fdr-value stars to "\u00b0" (degree symbol)
-  # or set them to ""
-  effectSize$stars <- as.character(effectSize$stars)
-  for (m in seq_along(effectSize$stars)) {
-    if (!effectSize$status[m] && length(effectSize$stars[m]) > 0) {
-      if (showConfounded) {
-        effectSize$stars[m] <- gsub("*",
-                                    "\u00b0",
-                                    effectSize$stars[m] ,
-                                    fixed = TRUE)
-      } else {
-        effectSize$stars[m] <- ""
+    # assign stars according to significance level
+    effectSize$stars <- cut(fdr$Qs,
+                            breaks = c(-Inf, starLevels[3], starLevels[2], starLevels[1], Inf),
+                            label=c("***", "**", "*", ""))
+    # remove NS entries
+    effectSize$stars[insignificant] <- ""
+    # pass on information on confounding status for plotting either * or \u00b0
+    effectSize$status <- trueDeconf
+    # change all confounded ( == !trueDeconf) fdr-value stars to "\u00b0" (degree symbol)
+    # or set them to ""
+    effectSize$stars <- as.character(effectSize$stars)
+    for (m in seq_along(effectSize$stars)) {
+      if (!effectSize$status[m] && length(effectSize$stars[m]) > 0) {
+        if (showConfounded) {
+          effectSize$stars[m] <- gsub("*",
+                                      "\u00b0",
+                                      effectSize$stars[m] ,
+                                      fixed = TRUE)
+        } else {
+          effectSize$stars[m] <- ""
+        }
       }
     }
-  }
 
-  # reduce effectsizes for certain subsets so they are shown in white
+    # reduce effectsizes for certain subsets so they are shown in white
 
-  effectSize$insignificant <- insignificant
-  effectSize$trueDeconf <- !trueDeconf
+    effectSize$insignificant <- insignificant
+    effectSize$trueDeconf <- !trueDeconf
 
-  if (coloring == 1) {
-    effectSize$Ds[effectSize$insignificant] <- 0.000001
-  }
-  if (coloring == 2) {
-    effectSize$Ds[effectSize$trueDeconf] <- 0.000001
-  }
-
-
-  #
-  #
-  #### fetching all rows/columns that have low Ds and Qs
-  #### or don't contain any significant hits (i.e. all stars == "")
-  #### and removing them
-  #
-  #
-  remove_metavariables <- vector()
-  for (i in unique(effectSize$metaVariable)) { # identify metavariables to be removed
-
-    aMetaVariable <- fdr[fdr$metaVariable == i, ]
-    aMetaVariableD <- effectSize[effectSize$metaVariable == i, ]
-    if (sum(na.exclude(abs(aMetaVariable$Qs)) > q_cutoff) == length(na.exclude(aMetaVariable$Qs)) ||
-        sum(na.exclude(abs(aMetaVariableD$Ds)) < d_cutoff) == length(na.exclude(aMetaVariableD$Ds)) ||
-        all(aMetaVariableD$stars == "")
-    ) {
-      #remove <- c(remove, which(effectSize$metaVariable == i))
-      remove_metavariables <- c(remove_metavariables, i)
+    if (coloring == 1) {
+      effectSize$Ds[effectSize$insignificant] <- 0.000001
     }
-  }
-
-  # remove metaVariabel names from the list of to-be-removed metaVariables
-  if (!is.null(keepMeta)) {
-    remove_metavariables <-
-      remove_metavariables[!(remove_metavariables %in% keepMeta)]
-  }
-  # remove filtered out matavariables from the dataset
-  effectSize <- effectSize[!(effectSize$metaVariable %in% remove_metavariables), ]
-
-  remove <- vector()
-  for (i in unique(effectSize$feature)) { # identify omics features to be removed
-    aGenus <- fdr[fdr$feature == i, ]
-    aGenusD <- effectSize[effectSize$feature == i, ]
-    if (sum(na.exclude(abs(aGenus$Qs)) > q_cutoff) == length(na.exclude(aGenus$Qs)) |
-        sum(na.exclude(abs(aGenusD$Ds)) < d_cutoff) == length(na.exclude(aGenusD$Ds)) |
-        all(aGenusD$stars == "")
-    ) {
-      #remove <- c(remove, which(effectSize$feature == i))
-      remove <- c(remove, i)
+    if (coloring == 2) {
+      effectSize$Ds[effectSize$trueDeconf] <- 0.000001
     }
-  }
 
-  remove <- as.vector(unique(remove))
-  # check that there actually are features, that should be removed
-  if (length(remove) > 0) {
-    # remove feature names from the list of to-be-removed features
-    if (!is.null(keepFeature)) {
-      remove <- remove[!(remove %in% keepFeature)]
+
+    #
+    #
+    #### fetching all rows/columns that have low Ds and Qs
+    #### or don't contain any significant hits (i.e. all stars == "")
+    #### and removing them
+    #
+    #
+    remove_metavariables <- vector()
+    for (i in unique(effectSize$metaVariable)) { # identify metavariables to be removed
+
+      aMetaVariable <- fdr[fdr$metaVariable == i, ]
+      aMetaVariableD <- effectSize[effectSize$metaVariable == i, ]
+      if (sum(na.exclude(abs(aMetaVariable$Qs)) > q_cutoff) == length(na.exclude(aMetaVariable$Qs)) ||
+          sum(na.exclude(abs(aMetaVariableD$Ds)) < d_cutoff) == length(na.exclude(aMetaVariableD$Ds)) ||
+          all(aMetaVariableD$stars == "")
+      ) {
+        #remove <- c(remove, which(effectSize$metaVariable == i))
+        remove_metavariables <- c(remove_metavariables, i)
+      }
     }
-    # check again for empty remove, because
+
+    # remove metaVariabel names from the list of to-be-removed metaVariables
+    if (!is.null(keepMeta)) {
+      remove_metavariables <-
+        remove_metavariables[!(remove_metavariables %in% keepMeta)]
+    }
+    # remove filtered out matavariables from the dataset
+    effectSize <- effectSize[!(effectSize$metaVariable %in% remove_metavariables), ]
+
+    remove <- vector()
+    for (i in unique(effectSize$feature)) { # identify omics features to be removed
+      aGenus <- fdr[fdr$feature == i, ]
+      aGenusD <- effectSize[effectSize$feature == i, ]
+      if (sum(na.exclude(abs(aGenus$Qs)) > q_cutoff) == length(na.exclude(aGenus$Qs)) |
+          sum(na.exclude(abs(aGenusD$Ds)) < d_cutoff) == length(na.exclude(aGenusD$Ds)) |
+          all(aGenusD$stars == "")
+      ) {
+        #remove <- c(remove, which(effectSize$feature == i))
+        remove <- c(remove, i)
+      }
+    }
+
+    remove <- as.vector(unique(remove))
+    # check that there actually are features, that should be removed
     if (length(remove) > 0) {
-      # remove features not passing q_cutoff and d_cutoff filtering
-      effectSize <- effectSize[!(effectSize$feature %in% remove), ]
+      # remove feature names from the list of to-be-removed features
+      if (!is.null(keepFeature)) {
+        remove <- remove[!(remove %in% keepFeature)]
+      }
+      # check again for empty remove, because
+      if (length(remove) > 0) {
+        # remove features not passing q_cutoff and d_cutoff filtering
+        effectSize <- effectSize[!(effectSize$feature %in% remove), ]
+      }
+
+    }
+    effectSize <- droplevels(effectSize)
+
+
+    if (length(unique(effectSize$metaVariable)) == 0) {
+      stop("No associations pass current q_cutoff and/or d_cutoff filters!")
     }
 
-  }
-  effectSize <- droplevels(effectSize)
+    # cluster heatmap by reordering the factor levels for both dimensions of the heatmap
+    # only if more than one feature or metavariable are present respectively
+    eff_cast <- reshape2::dcast(effectSize,
+                                effectSize[[1]] ~ metaVariable,
+                                value.var = "Ds")
+    rownames(eff_cast) <- eff_cast[[1]]
+    eff_cast[[1]] <- NULL # move feature names to rownames
 
-
-  if (length(unique(effectSize$metaVariable)) == 0) {
-    stop("No associations pass current q_cutoff and/or d_cutoff filters!")
-  }
-
-  # cluster heatmap by reordering the factor levels for both dimensions of the heatmap
-  # only if more than one feature or metavariable are present respectively
-  eff_cast <- reshape2::dcast(effectSize,
-                              effectSize[[1]] ~ metaVariable,
-                              value.var = "Ds")
-  rownames(eff_cast) <- eff_cast[[1]]
-  eff_cast[[1]] <- NULL # move feature names to rownames
-
-  if ((reOrder %in% c("both", "feat")) & (nrow(eff_cast) > 1)) {
-    ord <-
-      hclust(dist(eff_cast, method = "euclidean"), method = "ward.D")$order
-    effectSize$feature <-
-      factor(as.factor(effectSize$feature),
-             levels = levels(as.factor(effectSize$feature)) [ord])
-  }
-  if ((reOrder %in% c("both", "meta")) & (ncol(eff_cast) > 1)) {
-    eff_cast <- scale(t(eff_cast))
-    ord2 <-
-      hclust(dist(eff_cast, method = "euclidean"), method = "ward.D")$order
-    effectSize$metaVariable <- droplevels(effectSize$metaVariable)
-    effectSize$metaVariable <-
-      factor(as.factor(effectSize$metaVariable),
-             levels = levels(as.factor(effectSize$metaVariable)) [ord2])
-  }
-
-  if (plotPartial == "partial") {
-    # put the additional "maxRsq" column in last position always
-    effectSize$metaVariable <- factor(effectSize$metaVariable, levels = c(setdiff(
-      levels(effectSize$metaVariable), "maxRsq"
-    ), "maxRsq"))
-  }
-
-
-  # ord <- hclust(dist(eff_cast, method = "euclidean"), method = "ward.D")$order
-  # eff_cast <- scale(t(eff_cast))
-  # ord2 <- hclust(dist(eff_cast, method = "euclidean"), method = "ward.D")$order
-  # effectSize$metaVariable <- droplevels(effectSize$metaVariable)
-  #
-  # effectSize$feature <- factor(as.factor(effectSize$feature),
-  #                              levels = levels(as.factor(effectSize$feature)) [ord])
-  # effectSize$metaVariable <- factor(as.factor(effectSize$metaVariable),
-  #                                   levels = levels(as.factor(effectSize$metaVariable)) [ord2])
-
-
-  effectSize$featureNames <- effectSize$feature
-  effectSize$metaVariableNames <- effectSize$metaVariable
-
-  if (!is.null(featureNames)) {
-    if (!is(featureNames, "data.frame")) {
-      warning('class(featureNames) was coerced to "data.frame"')
-      featureNames <- as.data.frame(featureNames)
+    if ((reOrder %in% c("both", "feat")) & (nrow(eff_cast) > 1)) {
+      ord <-
+        hclust(dist(eff_cast, method = "euclidean"), method = "ward.D")$order
+      effectSize$feature <-
+        factor(as.factor(effectSize$feature),
+               levels = levels(as.factor(effectSize$feature)) [ord])
     }
-    if (length(unique(featureNames[[2]])) != length(featureNames[[2]])) {
-      featureNames[[2]] <- make.unique(featureNames[[2]])
-      warning('non-unique human-readable feature names where made unique using base::make.unique')
+    if ((reOrder %in% c("both", "meta")) & (ncol(eff_cast) > 1)) {
+      eff_cast <- scale(t(eff_cast))
+      ord2 <-
+        hclust(dist(eff_cast, method = "euclidean"), method = "ward.D")$order
+      effectSize$metaVariable <- droplevels(effectSize$metaVariable)
+      effectSize$metaVariable <-
+        factor(as.factor(effectSize$metaVariable),
+               levels = levels(as.factor(effectSize$metaVariable)) [ord2])
     }
-    map = stats::setNames(featureNames[[2]], featureNames[[1]])
-    effectSize$featureNames <- map[as.vector(effectSize$feature)]
+
+    if (plotPartial == "partial") {
+      # put the additional "maxRsq" column in last position always
+      effectSize$metaVariable <- factor(effectSize$metaVariable, levels = c(setdiff(
+        levels(effectSize$metaVariable), "maxRsq"
+      ), "maxRsq"))
+    }
 
 
-    effectSize$featureNames <- factor(as.factor(effectSize$featureNames),
-                                      levels = map[levels(effectSize$feature)])
+    # ord <- hclust(dist(eff_cast, method = "euclidean"), method = "ward.D")$order
+    # eff_cast <- scale(t(eff_cast))
+    # ord2 <- hclust(dist(eff_cast, method = "euclidean"), method = "ward.D")$order
+    # effectSize$metaVariable <- droplevels(effectSize$metaVariable)
+    #
+    # effectSize$feature <- factor(as.factor(effectSize$feature),
+    #                              levels = levels(as.factor(effectSize$feature)) [ord])
+    # effectSize$metaVariable <- factor(as.factor(effectSize$metaVariable),
+    #                                   levels = levels(as.factor(effectSize$metaVariable)) [ord2])
+
+
+    effectSize$featureNames <- effectSize$feature
+    effectSize$metaVariableNames <- effectSize$metaVariable
+
+    if (!is.null(featureNames)) {
+      if (!is(featureNames, "data.frame")) {
+        warning('class(featureNames) was coerced to "data.frame"')
+        featureNames <- as.data.frame(featureNames)
+      }
+      if (length(unique(featureNames[[2]])) != length(featureNames[[2]])) {
+        featureNames[[2]] <- make.unique(featureNames[[2]])
+        warning('non-unique human-readable feature names where made unique using base::make.unique')
+      }
+      map = stats::setNames(featureNames[[2]], featureNames[[1]])
+      effectSize$featureNames <- map[as.vector(effectSize$feature)]
+
+
+      effectSize$featureNames <- factor(as.factor(effectSize$featureNames),
+                                        levels = map[levels(effectSize$feature)])
+    }
+
+    if (!is.null(metaVariableNames)) {
+      if (!is(metaVariableNames, "data.frame")) {
+        warning('class(metaVariableNames) was coerced to "data.frame"')
+        metaVariableNames <- as.data.frame(metaVariableNames)
+      }
+      if (length(unique(metaVariableNames[[2]])) != length(metaVariableNames[[2]])) {
+        metaVariableNames[[2]] <- make.unique(metaVariableNames[[2]])
+        warning('non-unique human-readable metaVariable names where made unique using base::make.unique')
+      }
+      map = stats::setNames(metaVariableNames[[2]], metaVariableNames[[1]])
+      effectSize$metaVariableNames <- map[as.vector(effectSize$metaVariable)]
+
+        effectSize$metaVariableNames <- factor(as.factor(effectSize$metaVariableNames),
+                                          levels = map[levels(effectSize$metaVariable)])
+    }
   }
-
-  if (!is.null(metaVariableNames)) {
-    if (!is(metaVariableNames, "data.frame")) {
-      warning('class(metaVariableNames) was coerced to "data.frame"')
-      metaVariableNames <- as.data.frame(metaVariableNames)
-    }
-    if (length(unique(metaVariableNames[[2]])) != length(metaVariableNames[[2]])) {
-      metaVariableNames[[2]] <- make.unique(metaVariableNames[[2]])
-      warning('non-unique human-readable metaVariable names where made unique using base::make.unique')
-    }
-    map = stats::setNames(metaVariableNames[[2]], metaVariableNames[[1]])
-    effectSize$metaVariableNames <- map[as.vector(effectSize$metaVariable)]
-
-      effectSize$metaVariableNames <- factor(as.factor(effectSize$metaVariableNames),
-                                        levels = map[levels(effectSize$metaVariable)])
-  }
-}
 
 
   if (intermedData == TRUE) {

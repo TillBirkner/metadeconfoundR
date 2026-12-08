@@ -19,6 +19,7 @@ BuildHeatmap(
   keepMeta = NULL,
   keepFeature = NULL,
   trusted = c("OK_sd", "OK_nc", "OK_d", "AD"),
+  ADasConf = FALSE,
   tileBordCol = "black",
   reOrder = "both",
   plotPartial = "Ds",
@@ -81,6 +82,8 @@ passing d_cutoff and q_cutoff}
 
 \item{trusted}{character vector of confounding status labels to be treated
 as trustworthy, not-confounded signal. default = c("OK_sd", "OK_nc", "OK_d", "AD")}
+
+\item{ADasConf}{show AD associations as confounded ( == circle symbol), default: FALSE}
 
 \item{tileBordCol}{tile border color of  heatmap tiles, default: "black"}
 
