@@ -6,9 +6,10 @@ test_that("Function `BuildConfounderMap()` works correctly", {
   feature <- reduced_feature
   metaMat <- metaMatMetformin
 
-  input <- read.table("2025_10_07_example_output.tsv", header = T, sep = "\t")
-  input$feature <- as.factor(input$feature)
-  input$metaVariable <- as.factor(input$metaVariable)
+  # input <- read.table("2025_10_07_example_output.tsv", header = T, sep = "\t")
+  # input$feature <- as.factor(input$feature)
+  # input$metaVariable <- as.factor(input$metaVariable)
+  input <- readRDS("2026_12_08_example_output.rds")
   expect_no_error(BuildConfounderMap(input))
 
 
@@ -104,7 +105,7 @@ test_that("Function `BuildConfounderMap()` works correctly", {
 
 
   # test importing wide-format data
-  example_output_wide <- readRDS("2025_10_07_example_output_wide.rds")
+  example_output_wide <- readRDS("2026_12_08_example_output_wide.rds")
   expect_no_error(
     BuildConfounderMap(
       example_output_wide

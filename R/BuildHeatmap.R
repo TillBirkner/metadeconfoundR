@@ -178,7 +178,7 @@ BuildHeatmap <- function(metaDeconfOutput,
   if (is.null(effectSize$featureGroupingVar)) {
     effectSize$featureGroupingVar <- "features"
   }
-  
+
 
   if (!fromIntermed) {
 
@@ -457,7 +457,7 @@ BuildHeatmap <- function(metaDeconfOutput,
                          labels = signifMeaning) +
       guides(#shape = FALSE,
              color = guide_legend(override.aes = list(shape  = 24))) +
-      facet_grid(cols = vars(.data$groupingVar), 
+      facet_grid(cols = vars(.data$groupingVar),
                  rows = vars(.data$featureGroupingVar),
                  space = "free", drop = T, scales = "free") +
       # make it pretty
@@ -493,7 +493,7 @@ BuildHeatmap <- function(metaDeconfOutput,
       #add significance stars/circles for deconfounded/confounded associations
       geom_text(aes(label= .data$stars, colour = .data$status),
                 size=starSize,
-                key_glyph = "text", nudge_y = starNudge_y) +
+                key_glyph = "point", nudge_y = starNudge_y) +
       geom_text(
         data = star_legend_df,
         aes(x = .data$x, y = .data$y, alpha = .data$star_level, label = .data$star_level),
@@ -518,7 +518,7 @@ BuildHeatmap <- function(metaDeconfOutput,
                ),
                nrow = 3)
              ) +
-      facet_grid(cols = vars(.data$groupingVar), 
+      facet_grid(cols = vars(.data$groupingVar),
                  rows = vars(.data$featureGroupingVar),
                  space = "free", drop = T, scales = "free") +
       # make it pretty

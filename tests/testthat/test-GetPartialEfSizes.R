@@ -6,14 +6,16 @@ test_that("standard options", {
   feature <- reduced_feature
   metaMat <- metaMatMetformin
   # using metadeconfound output created 2024 09 24
-  #saveRDS(ex_out_partial, "tests/testthat/2024_10_09_example_output_partial.rds")
-  expected_output <- readRDS("2024_10_09_example_output_partial.rds")
+  expected_output <- readRDS("2026_12_08_example_output_partial.rds")
   #expected_output$feature <- as.factor(expected_output$feature)
   #expected_output$metaVariable <- as.factor(expected_output$metaVariable)
 
   # Call the function
-  resultA <- readRDS("example_output.rds")
-  load("2024_10_09_example_output_partial.RData")
+  #resultA <- readRDS("example_output.rds")
+  #load("2024_10_09_example_output_partial.RData")
+
+
+  resultA <- readRDS("2026_12_08_example_output.rds")
   expect_warning(result <- GetPartialEfSizes(featureMat = feature,
                               metaMat = metaMat,
                               metaDeconfOutput = resultA),
@@ -21,7 +23,7 @@ test_that("standard options", {
                    "\n\tUnallowed characters detected in rownames and/or colnames of featureMat and/or metaMat!\n",
                    "\tmetadeconfoundR will try to remove these characters using the make.names() function."
                  ), fixed = T)
-
+  # saveRDS(result, "tests/testthat/2026_12_08_example_output_partial.rds")
   result$feature <- as.character(result$feature)
   result$metaVariable <- as.character(result$metaVariable)
   expected_output$feature <- as.character(expected_output$feature)

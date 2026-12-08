@@ -7,8 +7,8 @@ test_that("standard options", {
   metaMat <- metaMatMetformin
 
   # using metadeconfound output created 2024 09 24
-  # saveRDS(result, "tests/testthat/2025_10_07_example_output_mediation.rds")
-  expected_output <- readRDS("2025_10_07_example_output_mediation.rds")
+  # saveRDS(result, "tests/testthat/2026_12_08_example_output_mediation.rds")
+  expected_output <- readRDS("2026_12_08_example_output_mediation.rds")
 
   result <- MetaDeconfound(featureMat = feature,
                            metaMat = metaMat,
@@ -17,10 +17,10 @@ test_that("standard options", {
                            returnLong = T
                            )
 
-  result$feature <- as.character(result$feature)
-  result$metaVariable <- as.character(result$metaVariable)
-  expected_output$feature <- as.character(expected_output$feature)
-  expected_output$metaVariable <- as.character(expected_output$metaVariable)
+  # result$feature <- as.character(result$feature)
+  # result$metaVariable <- as.character(result$metaVariable)
+  # expected_output$feature <- as.character(expected_output$feature)
+  # expected_output$metaVariable <- as.character(expected_output$metaVariable)
   expect_equal(result, expected_output)
 
   # wrong adjustLevel

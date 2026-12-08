@@ -5,12 +5,10 @@ test_that("Function `BuildHeatmap()` works correctly", {
   feature <- reduced_feature
   metaMat <- metaMatMetformin
 
-  input <- read.table("2025_10_07_example_output.tsv", header = T, sep = "\t")
-  input$feature <- as.factor(input$feature)
-  input$metaVariable <- as.factor(input$metaVariable)
-  # saveRDS(result, "tests/testthat/20241128_exampl_output_BuildHeatmap.rds")
-  expected_output <- readRDS("20241128_exampl_output_BuildHeatmap.rds")
+  input <- readRDS("2026_12_08_example_output.rds")
+  expected_output <- readRDS("20261208_exampl_output_BuildHeatmap.rds")
   result <- BuildHeatmap(input)
+  # saveRDS(result, "tests/testthat/20261208_exampl_output_BuildHeatmap.rds")
   expect_equal(result$data, expected_output$data)
 
   # "nice names" format checks
@@ -111,7 +109,7 @@ test_that("Function `BuildHeatmap()` works correctly", {
     "treating input as 'intermedData = T' Buildheatmap output!!"
     )
 
-  example_output_wide <- readRDS("2025_10_07_example_output_wide.rds")
+  example_output_wide <- readRDS("2026_12_08_example_output_wide.rds")
   # plot from wide format data
   expect_no_error(
     BuildHeatmap(
